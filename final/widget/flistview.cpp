@@ -1711,7 +1711,7 @@ void FListView::drawListLine ( const FListViewItem* item
                              , bool is_current )
 {
   // Set line color and attributes
-  setLineAttributes (is_current, is_focus);
+  setLineAttributes (item, is_current, is_focus);
 
   // Create a string that contains the columns
   FString line = createColumnsString(item);
@@ -1831,8 +1831,9 @@ void FListView::clearList()
 }
 
 //----------------------------------------------------------------------
-inline void FListView::setLineAttributes ( bool is_current
-                                         , bool is_focus ) const
+void FListView::setLineAttributes ( const FListViewItem*
+                                  , bool is_current
+                                  , bool is_focus ) const
 {
   // Set line color and attributes
 
