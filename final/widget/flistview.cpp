@@ -1981,6 +1981,15 @@ void FListView::drawHeadlineLabel (const HeaderItems::const_iterator& iter)
   const bool has_sort_indicator( sorting.column == column && ! sorting.hide_sort_indicator );
   const auto& wc_label = getColorTheme()->label;
 
+  // A heading over right aligned data ends where the data ends
+  if ( getColumnAlignment(column) == Align::Right
+    && ! has_sort_indicator && column_width < column_max )
+  {
+    const std::size_t name_width = getColumnWidth(text);
+    txt = FString{column_max - name_width, L' '} + text;
+    column_width = column_max;
+  }
+
   if ( isEnabled() )
     setColor (wc_label.emphasis_fg, wc_label.bg);
   else
