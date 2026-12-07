@@ -25,7 +25,7 @@
 #include "final/dialog/fdialog.h"
 #include "final/widget/fbutton.h"
 #include "final/widget/flabel.h"
-#include "final/widget/flineedit.h"
+#include "final/fwidget_functions.h"
 #include "final/widget/flistbox.h"
 #include "final/widget/fpickedit.h"
 
@@ -189,14 +189,54 @@ class PickChoiceDialog final : public finalcut::FDialog
 
 //----------------------------------------------------------------------
 FPickEdit::FPickEdit (finalcut::FWidget* parent)
-  : finalcut::FLineEdit{parent}
+  : finalcut::FWidget{parent}
+  , label{new FLabel("", parent)}  // owned by the parent, as FLineEdit does
 {
-  // The field is one widget: its shadow, label, text and "activate" signal
-  // come from FLineEdit
+  setWidgetShadow (this, true);  // a shadow under and right of the field
+  setSize (FSize{10, 1});
+  resetColors();  // the input field colours from the theme, as FLineEdit
 }
 
 //----------------------------------------------------------------------
 FPickEdit::~FPickEdit() noexcept = default;
+
+//----------------------------------------------------------------------
+void FPickEdit::setText (const FString& new_text)
+{
+  text = new_text;
+  cursor_pos = text.getLength();
+  adjustOffset();
+  redraw();
+}
+
+//----------------------------------------------------------------------
+void FPickEdit::setLabelText (const FString& ltxt)
+{
+  label_text = ltxt;
+  label->setText (label_text);
+  adjustLabel();
+}
+
+//----------------------------------------------------------------------
+void FPickEdit::setGeometry (const FPoint& pos, const FSize& size, bool adjust)
+{
+  FWidget::setGeometry (pos, size, adjust);
+  adjustOffset();  // the text area may have changed
+  adjustLabel();
+}
+
+//----------------------------------------------------------------------
+void FPickEdit::adjustLabel()
+{
+  // Only a label with a text moves with the field; otherwise the owner
+  // of the field places the label
+  if ( label_text.isEmpty() )
+    return;
+
+  const auto label_width = std::size_t(label_text.getLength());
+  label->setGeometry ( FPoint{getX() - int(label_width) - 1, getY()}
+                     , FSize{label_width, 1} );
+}
 
 //----------------------------------------------------------------------
 void FPickEdit::setChoices (const std::vector<Choice>& new_choices)
@@ -205,47 +245,220 @@ void FPickEdit::setChoices (const std::vector<Choice>& new_choices)
 }
 
 //----------------------------------------------------------------------
+void FPickEdit::setPickColours (FColor fg, FColor bg)
+{
+  pick_fg = fg;
+  pick_bg = bg;
+  redraw();
+}
+
+//----------------------------------------------------------------------
+auto FPickEdit::textWidth() const -> int
+{
+  // column 1 is a blank, the text starts at column 2 and the dots end the field
+  return std::max(int(getWidth()) - BUTTON_WIDTH - 1, 1);
+}
+
+//----------------------------------------------------------------------
+void FPickEdit::adjustOffset()
+{
+  // Keep the cursor on a text column: never on the dots
+  const auto w = std::size_t(textWidth());
+
+  if ( cursor_pos < offset )
+    offset = cursor_pos;
+  else if ( cursor_pos - offset >= w )
+    offset = cursor_pos - (w - 1);
+
+  // The text and the cursor cell after it: scroll back when they fit
+  const std::size_t shown = text.getLength() + 1;
+
+  if ( offset > 0 && shown - offset < w )
+    offset = shown > w ? shown - w : 0;
+}
+
+//----------------------------------------------------------------------
+void FPickEdit::resetColors()
+{
+  const auto& wc_input_field = getColorTheme()->input_field;
+
+  if ( isEnabled() )
+  {
+    if ( hasFocus() )
+    {
+      FWidget::setForegroundColor (wc_input_field.focus_fg);
+      FWidget::setBackgroundColor (wc_input_field.focus_bg);
+    }
+    else
+    {
+      FWidget::setForegroundColor (wc_input_field.fg);
+      FWidget::setBackgroundColor (wc_input_field.bg);
+    }
+  }
+  else
+  {
+    FWidget::setForegroundColor (wc_input_field.inactive_fg);
+    FWidget::setBackgroundColor (wc_input_field.inactive_bg);
+  }
+
+  FWidget::resetColors();
+}
+
+//----------------------------------------------------------------------
 void FPickEdit::draw()
 {
-  finalcut::FLineEdit::draw();
+  adjustOffset();
+  resetColors();
+
+  // the colours of the field, as FLineEdit: the blank column and the text
+  const int w = textWidth();
+  const FString visible = text.mid (offset, std::size_t(w));
+  print() << FPoint{1, 1};
+  setColor();
+  print (' ');
+  print() << FPoint{2, 1} << visible;
+
+  // the rest of the text area is blank
+  for (auto i = int(visible.getLength()); i < w; i++)
+    print() << FString{L' '};
+
   drawPickButton();
+  drawShadow (this);
+
+  if ( hasFocus() )
+    setCursorPos ({int(cursor_pos - offset) + 2, 1});
 }
 
 //----------------------------------------------------------------------
 void FPickEdit::drawPickButton()
 {
-  // the pick button: " ..." at the right end of the field
-  const int x = int(getWidth()) - int(BUTTON_WIDTH) + 1;
-  print() << FPoint{x, 1} << FString{" ..."};
+  // The dots are drawn after the text, in their own colours
+  // Default: the colours of an FButton, so the dots look like its "..."
+  const auto& wc_button = getColorTheme()->button;
+  const FColor fg = pick_fg == FColor::Default ? wc_button.fg : pick_fg;
+  const FColor bg = pick_bg == FColor::Default ? wc_button.bg : pick_bg;
+  setColor (fg, bg);
+  print() << FPoint{textWidth() + 2, 1} << FString{L" ..."};
+  setColor();  // back to the colours of the field
+}
+
+//----------------------------------------------------------------------
+void FPickEdit::onFocusIn (finalcut::FFocusEvent* ev)
+{
+  resetColors();
+  redraw();
+  FWidget::onFocusIn (ev);
+}
+
+//----------------------------------------------------------------------
+void FPickEdit::onFocusOut (finalcut::FFocusEvent* ev)
+{
+  resetColors();
+  redraw();
+  FWidget::onFocusOut (ev);
 }
 
 //----------------------------------------------------------------------
 void FPickEdit::onKeyPress (finalcut::FKeyEvent* ev)
 {
-  // Enter opens the choices (when there are some); other keys go to the field
-  if ( !ev->isAccepted() && !choices.empty()
-       && (ev->key() == finalcut::FKey::Enter || ev->key() == finalcut::FKey::Return) )
+  const auto key = ev->key();
+  const bool enter = key == finalcut::FKey::Enter || key == finalcut::FKey::Return;
+
+  if ( enter )
   {
+    // Enter opens the choices; a field without choices reports "activate"
     ev->accept();
-    cb_pick();
+
+    if ( choices.empty() )
+      emitCallback ("activate");
+    else
+      cb_pick();
+
     return;
   }
-  finalcut::FLineEdit::onKeyPress (ev);
-  drawPickButton();  // a key press redraws the text over the button
+
+  const std::size_t len = text.getLength();
+
+  switch ( key )
+  {
+    case finalcut::FKey::Left:
+      if ( cursor_pos > 0 )
+        cursor_pos--;
+      break;
+
+    case finalcut::FKey::Right:
+      if ( cursor_pos < len )
+        cursor_pos++;
+      break;
+
+    case finalcut::FKey::Home:
+      cursor_pos = 0;
+      break;
+
+    case finalcut::FKey::End:
+      cursor_pos = len;
+      break;
+
+    case finalcut::FKey::Backspace:
+    case finalcut::FKey::Erase:
+      if ( cursor_pos == 0 )
+      {
+        FWidget::onKeyPress (ev);
+        return;
+      }
+      text.remove (cursor_pos - 1, 1);
+      cursor_pos--;
+      break;
+
+    case finalcut::FKey::Del_char:
+      if ( cursor_pos >= len )
+      {
+        FWidget::onKeyPress (ev);
+        return;
+      }
+      text.remove (cursor_pos, 1);
+      break;
+
+    default:
+      if ( key >= 0x20 && key <= 0x10ffff )
+      {
+        text.insert (FString{wchar_t(key)}, cursor_pos);
+        cursor_pos++;
+        break;
+      }
+      // other keys (Tab, function keys, ...) go to the dialog
+      FWidget::onKeyPress (ev);
+      return;
+  }
+
+  ev->accept();
+  adjustOffset();
+  redraw();
 }
 
 //----------------------------------------------------------------------
 void FPickEdit::onMouseDown (finalcut::FMouseEvent* ev)
 {
-  // a click on the pick button chooses a value; elsewhere the text field
-  // handles the click
-  if (ev->getX() >= int(getWidth()) - int(BUTTON_WIDTH))
+  if ( ev->getButton() != finalcut::MouseButton::Left )
+    return;
+
+  setFocus();
+  const int x = ev->getX();  // column in the widget, from 1
+
+  // the dots: a click there opens the choices
+  if ( x >= textWidth() + 2 )
   {
     cb_pick();
     return;
   }
-  finalcut::FLineEdit::onMouseDown (ev);
-  drawPickButton();
+
+  // a click in the text moves the cursor, but not beyond the text
+  if ( x >= 2 )
+  {
+    cursor_pos = std::min(offset + std::size_t(x - 2), text.getLength());
+    adjustOffset();
+    redraw();
+  }
 }
 
 //----------------------------------------------------------------------
@@ -259,7 +472,7 @@ void FPickEdit::cb_pick()
   }
 
   auto* dialog = new PickChoiceDialog{ getParentWidget(), "Choose a value"
-                                     , choices, getText().toString() };
+                                     , choices, text.toString() };
   const bool accepted = dialog->exec() == finalcut::FDialog::ResultCode::Accept;
   const std::string value = dialog->value();
   delete dialog;
@@ -267,7 +480,6 @@ void FPickEdit::cb_pick()
   if (accepted)
   {
     setText (finalcut::FString{value.c_str()});
-    drawPickButton();
     emitCallback ("changed");
   }
 }

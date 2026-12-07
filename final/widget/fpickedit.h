@@ -50,18 +50,18 @@
 #include <string>
 #include <vector>
 
-#include "final/widget/fbutton.h"
-#include "final/widget/flabel.h"
-#include "final/widget/flineedit.h"
+#include "final/fwidget.h"
 
 namespace finalcut
 {
+
+class FLabel;
 
 //----------------------------------------------------------------------
 // class FPickEdit
 //----------------------------------------------------------------------
 
-class FPickEdit : public FLineEdit
+class FPickEdit : public FWidget
 {
   public:
     // A choice: the value goes in the field, the label is shown in the list
@@ -79,25 +79,44 @@ class FPickEdit : public FLineEdit
 
     // Accessors
     auto getClassName() const -> FString override;
+    auto getText() const -> FString;
+    auto getLabelObject() const -> FLabel*;
 
     // Mutators
+    void setText (const FString&);
+    void setLabelText (const FString&);  // the label goes left of the field
+    void setGeometry (const FPoint&, const FSize&, bool = true) override;
     void setChoices (const std::vector<Choice>&);
+    void setPickColours (FColor, FColor);  // colours of the " ..." dots
 
   protected:
     void draw() override;
     void onKeyPress (FKeyEvent*) override;
     void onMouseDown (FMouseEvent*) override;
+    void onFocusIn (FFocusEvent*) override;
+    void onFocusOut (FFocusEvent*) override;
+    void resetColors() override;
 
   private:
-    // Constants
-    static constexpr std::size_t BUTTON_WIDTH = 4;  // " ..." at the right end
+    // Constants: the " ..." dots take the last BUTTON_WIDTH columns
+    static constexpr int BUTTON_WIDTH = 4;
 
     // Methods
+    auto textWidth() const -> int;  // columns left of the dots
+    void adjustOffset();
+    void adjustLabel();
+    void drawPickButton();
     void cb_pick();
-    void drawPickButton();  // the field redraws its text over the button
 
     // Data members
+    FString             text{};
+    std::size_t         cursor_pos{0};  // index in text
+    std::size_t         offset{0};      // first text index shown
+    FString             label_text{};
+    FLabel*             label{};
     std::vector<Choice> choices{};
+    FColor              pick_fg{FColor::Default};  // Default: the FButton colours
+    FColor              pick_bg{FColor::Default};
 };
 
 
@@ -105,6 +124,14 @@ class FPickEdit : public FLineEdit
 //----------------------------------------------------------------------
 inline auto FPickEdit::getClassName() const -> FString
 { return "FPickEdit"; }
+
+//----------------------------------------------------------------------
+inline auto FPickEdit::getText() const -> FString
+{ return text; }
+
+//----------------------------------------------------------------------
+inline auto FPickEdit::getLabelObject() const -> FLabel*
+{ return label; }
 
 }  // namespace finalcut
 
