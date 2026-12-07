@@ -189,57 +189,14 @@ class PickChoiceDialog final : public finalcut::FDialog
 
 //----------------------------------------------------------------------
 FPickEdit::FPickEdit (finalcut::FWidget* parent)
-  : finalcut::FWidget{parent}
-  , edit{parent}
-  , pick_button{"...", parent}
-  , shadow_row{parent}
-  , shadow_end{parent}
+  : finalcut::FLineEdit{parent}
 {
-  edit.unsetShadow();
-  pick_button.unsetShadow();
-  pick_button.addCallback ("clicked", this, &FPickEdit::cb_pick);
-  edit.addCallback ("activate", this, &FPickEdit::cb_activate);
-  shadow_end.setText (finalcut::FString{"\u2584"});  // ▄
+  // The field is one widget: its shadow, label, text and "activate" signal
+  // come from FLineEdit
 }
 
 //----------------------------------------------------------------------
 FPickEdit::~FPickEdit() noexcept = default;
-
-//----------------------------------------------------------------------
-void FPickEdit::onFocusIn (FFocusEvent* ev)
-{
-  FWidget::onFocusIn (ev);
-  // The composite has nothing to type into: the focus goes to the text field
-  edit.setFocus();
-}
-
-//----------------------------------------------------------------------
-void FPickEdit::setGeometry (const finalcut::FPoint& pos,
-                            const finalcut::FSize& size, bool adjust)
-{
-  finalcut::FWidget::setGeometry (pos, size, adjust);
-  placeChildren();
-}
-
-//----------------------------------------------------------------------
-void FPickEdit::setSize (const finalcut::FSize& size, bool adjust)
-{
-  finalcut::FWidget::setSize (size, adjust);
-  placeChildren();
-}
-
-//----------------------------------------------------------------------
-void FPickEdit::setLabelText (const finalcut::FString& text)
-{
-  edit.setLabelText (text);
-}
-
-//----------------------------------------------------------------------
-void FPickEdit::setText (const finalcut::FString& text)
-{
-  edit.setText (text);
-  edit.redraw();
-}
 
 //----------------------------------------------------------------------
 void FPickEdit::setChoices (const std::vector<Choice>& new_choices)
@@ -247,46 +204,48 @@ void FPickEdit::setChoices (const std::vector<Choice>& new_choices)
   choices = new_choices;
 }
 
+//----------------------------------------------------------------------
+void FPickEdit::draw()
+{
+  finalcut::FLineEdit::draw();
+  drawPickButton();
+}
+
+//----------------------------------------------------------------------
+void FPickEdit::drawPickButton()
+{
+  // the pick button: " ..." at the right end of the field
+  const int x = int(getWidth()) - int(BUTTON_WIDTH) + 1;
+  print() << FPoint{x, 1} << FString{" ..."};
+}
+
+//----------------------------------------------------------------------
+void FPickEdit::onKeyPress (finalcut::FKeyEvent* ev)
+{
+  // Enter opens the choices (when there are some); other keys go to the field
+  if ( !ev->isAccepted() && !choices.empty()
+       && (ev->key() == finalcut::FKey::Enter || ev->key() == finalcut::FKey::Return) )
+  {
+    ev->accept();
+    cb_pick();
+    return;
+  }
+  finalcut::FLineEdit::onKeyPress (ev);
+  drawPickButton();  // a key press redraws the text over the button
+}
 
 //----------------------------------------------------------------------
 void FPickEdit::onMouseDown (finalcut::FMouseEvent* ev)
 {
-  // The field and the button lie over this widget, so a click on them
-  // arrives here. Pass it on to the field or the button.
-  const int x = ev->getX();
-
-  if (x >= int(getWidth()) - int(BUTTON_WIDTH))
-    cb_pick();
-  else
+  // a click on the pick button chooses a value; elsewhere the text field
+  // handles the click
+  if (ev->getX() >= int(getWidth()) - int(BUTTON_WIDTH))
   {
-    edit.setFocus();
-    edit.redraw();
+    cb_pick();
+    return;
   }
-}
-
-//----------------------------------------------------------------------
-void FPickEdit::placeChildren()
-{
-  // The field and the button are siblings: they are placed at the position
-  // of this widget in the parent
-  const int x = getX();
-  const int y = getY();
-  const int width = int(getWidth());
-  edit.setGeometry ( finalcut::FPoint{x, y}
-                   , finalcut::FSize{std::size_t(width) - BUTTON_WIDTH, 1} );
-  pick_button.setGeometry ( finalcut::FPoint{x + width - int(BUTTON_WIDTH), y}
-                          , finalcut::FSize{BUTTON_WIDTH, 1} );
-
-  // The shadow row under the field and the button, and the shadow at the
-  // right end of the button, as the shadows of a field
-  std::string row;
-  for (int col = 0; col < width; col++)
-    row += "\u2580";  // ▀
-  shadow_row.setText (finalcut::FString{row.c_str()});
-  shadow_row.setGeometry ( finalcut::FPoint{x + 1, y + 1}
-                         , finalcut::FSize{std::size_t(width), 1} );
-  shadow_end.setGeometry ( finalcut::FPoint{x + width, y}
-                         , finalcut::FSize{1, 1} );
+  finalcut::FLineEdit::onMouseDown (ev);
+  drawPickButton();
 }
 
 //----------------------------------------------------------------------
@@ -308,14 +267,9 @@ void FPickEdit::cb_pick()
   if (accepted)
   {
     setText (finalcut::FString{value.c_str()});
+    drawPickButton();
     emitCallback ("changed");
   }
-}
-
-//----------------------------------------------------------------------
-void FPickEdit::cb_activate()
-{
-  emitCallback ("activate");
 }
 
 }  // namespace finalcut

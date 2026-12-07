@@ -180,6 +180,7 @@ class FLineEdit : public FWidget
   protected:
     void adjustLabel();
     void adjustSize() override;
+    void draw() override;  // protected: a subclass (FPickEdit) draws over it
 
   private:
     // Using-declaration
@@ -195,7 +196,6 @@ class FLineEdit : public FWidget
     void mapKeyFunctions();
     auto hasHotkey() const -> bool;
     auto getAlignOffset (const std::size_t) const -> std::size_t;
-    void draw() override;
     void drawInputField();
     void initializeDrawing();
     void finalizingDrawing() const;

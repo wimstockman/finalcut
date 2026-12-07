@@ -61,7 +61,7 @@ namespace finalcut
 // class FPickEdit
 //----------------------------------------------------------------------
 
-class FPickEdit : public FWidget
+class FPickEdit : public FLineEdit
 {
   public:
     // A choice: the value goes in the field, the label is shown in the list
@@ -79,36 +79,25 @@ class FPickEdit : public FWidget
 
     // Accessors
     auto getClassName() const -> FString override;
-    auto getText() const -> FString;
-    auto getLabelObject() const -> FLabel*;
-    auto getPickButton() -> FButton&;
 
     // Mutators
-    void setGeometry (const FPoint&, const FSize&, bool = true) override;
-    void setSize (const FSize&, bool = true) override;
-    void setLabelText (const FString&);
-    void setText (const FString&);
     void setChoices (const std::vector<Choice>&);
 
   protected:
-    void onFocusIn (FFocusEvent*) override;
+    void draw() override;
+    void onKeyPress (FKeyEvent*) override;
     void onMouseDown (FMouseEvent*) override;
 
   private:
     // Constants
-    static constexpr std::size_t BUTTON_WIDTH = 5;
+    static constexpr std::size_t BUTTON_WIDTH = 4;  // " ..." at the right end
 
     // Methods
-    void placeChildren();
     void cb_pick();
-    void cb_activate();
+    void drawPickButton();  // the field redraws its text over the button
 
     // Data members
     std::vector<Choice> choices{};
-    FLineEdit           edit;
-    FButton             pick_button;
-    FLabel              shadow_row;  // ▀ under the field and the button
-    FLabel              shadow_end;  // ▄ at the right of the button
 };
 
 
@@ -116,18 +105,6 @@ class FPickEdit : public FWidget
 //----------------------------------------------------------------------
 inline auto FPickEdit::getClassName() const -> FString
 { return "FPickEdit"; }
-
-//----------------------------------------------------------------------
-inline auto FPickEdit::getText() const -> FString
-{ return edit.getText(); }
-
-//----------------------------------------------------------------------
-inline auto FPickEdit::getLabelObject() const -> FLabel*
-{ return edit.getLabelObject(); }
-
-//----------------------------------------------------------------------
-inline auto FPickEdit::getPickButton() -> FButton&
-{ return pick_button; }
 
 }  // namespace finalcut
 
