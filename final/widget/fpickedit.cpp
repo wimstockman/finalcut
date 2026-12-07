@@ -192,6 +192,7 @@ FPickEdit::FPickEdit (finalcut::FWidget* parent)
   : finalcut::FWidget{parent}
   , label{new FLabel("", parent)}  // owned by the parent, as FLineEdit does
 {
+  setVisibleCursor();            // the input cursor is shown when focused
   setWidgetShadow (this, true);  // a shadow under and right of the field
   setSize (FSize{10, 1});
   resetColors();  // the input field colours from the theme, as FLineEdit
@@ -346,6 +347,7 @@ void FPickEdit::drawPickButton()
 void FPickEdit::onFocusIn (finalcut::FFocusEvent* ev)
 {
   resetColors();
+  FVTerm::getFOutput()->setCursor (CursorMode::Insert);  // show the cursor, as FLineEdit
   redraw();
   FWidget::onFocusIn (ev);
 }
