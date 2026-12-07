@@ -145,7 +145,21 @@ class PickChoiceDialog final : public finalcut::FDialog
     void initLayout() override
     {
       FDialog::initLayout();
-      setGeometry (finalcut::FPoint{20, 6}, finalcut::FSize{40, 16});
+      // in the middle of the screen, as the date dialog: the position of a
+      // window is absolute (the root widget gives the screen size)
+      int max_width = 80;   // fallback to xterm default size
+      int max_height = 24;
+      const auto& root_widget = getRootWidget();
+
+      if ( root_widget )
+      {
+        max_width = int(root_widget->getClientWidth());
+        max_height = int(root_widget->getClientHeight());
+      }
+
+      const int x = 1 + (max_width - 40) / 2;
+      const int y = 1 + (max_height - 16) / 3;
+      setGeometry ( finalcut::FPoint{x, y}, finalcut::FSize{40, 16} );
       list.setGeometry (finalcut::FPoint{2, 2}, finalcut::FSize{36, 10});
       btnOk.setGeometry (finalcut::FPoint{8, 13}, finalcut::FSize{10, 1});
       btnCancel.setGeometry (finalcut::FPoint{22, 13}, finalcut::FSize{10, 1});

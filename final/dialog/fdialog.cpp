@@ -490,6 +490,14 @@ void FDialog::onKeyPress (FKeyEvent* ev)
     clearStatusBar();
     setFocus();
   }
+
+  // q closes a modal dialog when the dialog itself has the focus
+  if ( ! ev->isAccepted() && key == FKey::q && isModal() )
+  {
+    ev->accept();
+    clearStatusBar();
+    done (ResultCode::Reject);
+  }
 }
 
 //----------------------------------------------------------------------
@@ -595,15 +603,14 @@ void FDialog::onMouseDoubleClick (FMouseEvent* ev)
 //----------------------------------------------------------------------
 void FDialog::onAccel (FAccelEvent* ev)
 {
-  // q closes the dialog; the main window keeps q for its Quit key
+  // q: a window closes; a modal dialog takes the q (it closes when the dialog
+  // itself has the focus, see onKeyPress); the main window keeps q for Quit
   if ( FKeyboard::getInstance().getKey() == FKey::q && this != getMainWidget() )
   {
     ev->accept();
     clearStatusBar();
 
-    if ( isModal() )
-      done (ResultCode::Reject);
-    else
+    if ( ! isModal() )
       close();
     return;
   }

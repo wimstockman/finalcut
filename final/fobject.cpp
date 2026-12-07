@@ -58,7 +58,14 @@ FObject::~FObject()  // destructor
     auto delete_list = children_list;
 
     for (auto obj : delete_list)
-      delete obj;
+    {
+      // An object can already be deleted together with an earlier child (the
+      // shadow labels of a FPickEdit are deleted with it): it has left the
+      // children list then, and must not be deleted a second time
+      const auto& live = children_list;
+      if ( std::find(live.begin(), live.end(), obj) != live.end() )
+        delete obj;
+    }
   }
 
   if ( parent_obj )
