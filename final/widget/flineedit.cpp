@@ -23,10 +23,10 @@
 #include <array>
 #include <regex>
 
-#include "final/fapplication.h"
-#include "final/fevent.h"
-#include "final/fwidgetcolors.h"
-#include "final/fwidget_functions.h"
+#include "final/core/fapplication.h"
+#include "final/core/fevent.h"
+#include "final/core/fwidgetcolors.h"
+#include "final/core/fwidget_functions.h"
 #include "final/util/flog.h"
 #include "final/util/fpoint.h"
 #include "final/util/fsize.h"
@@ -646,7 +646,7 @@ inline void FLineEdit::initializeDrawing()
                           && getFlags().focus.focus;
   print() << FPoint{1, 1};
 
-  if ( FVTerm::getFOutput()->isMonochron() )
+  if ( FVTerm::getFOutput()->isMonochrome() )
   {
     setReverse(true);
     print (' ');
@@ -675,7 +675,7 @@ inline void FLineEdit::finalizingDrawing() const
   if ( isActiveFocus && FVTerm::getFOutput()->getMaxColor() < 16 )
     unsetBold();
 
-  if ( ! FVTerm::getFOutput()->isMonochron() )
+  if ( ! FVTerm::getFOutput()->isMonochrome() )
     return;
 
   setReverse(false);

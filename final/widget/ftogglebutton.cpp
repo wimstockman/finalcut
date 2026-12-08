@@ -22,9 +22,9 @@
 
 #include <utility>
 
-#include "final/fapplication.h"
-#include "final/fevent.h"
-#include "final/fwidget.h"
+#include "final/core/fapplication.h"
+#include "final/core/fevent.h"
+#include "final/core/fwidget.h"
 #include "final/util/fpoint.h"
 #include "final/widget/fbuttongroup.h"
 #include "final/widget/fstatusbar.h"
@@ -370,7 +370,9 @@ void FToggleButton::init()
 //----------------------------------------------------------------------
 void FToggleButton::drawText (const FString& label_text, std::size_t hotkeypos)
 {
-  if ( FVTerm::getFOutput()->isMonochron() )
+  const bool is_monochrome = FVTerm::getFOutput()->isMonochrome();
+
+  if ( is_monochrome )
     setReverse(true);
 
   const auto& wc_label = getColorTheme()->label;
@@ -400,7 +402,7 @@ void FToggleButton::drawText (const FString& label_text, std::size_t hotkeypos)
       print (label_text[z]);
   }
 
-  if ( FVTerm::getFOutput()->isMonochron() )
+  if ( is_monochrome )
     setReverse(false);
 }
 

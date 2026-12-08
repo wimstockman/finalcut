@@ -23,11 +23,11 @@
 #include <memory>
 #include <utility>
 
+#include "final/core/fapplication.h"
+#include "final/core/fevent.h"
+#include "final/core/ftypes.h"
+#include "final/core/fwidgetcolors.h"
 #include "final/dialog/fdialog.h"
-#include "final/fapplication.h"
-#include "final/fevent.h"
-#include "final/ftypes.h"
-#include "final/fwidgetcolors.h"
 #include "final/input/fkeyboard.h"
 #include "final/menu/fmenubar.h"
 #include "final/menu/fmenuitem.h"
@@ -230,7 +230,7 @@ void FDialog::setPos (const FPoint& pos, bool)
   // Copy dialog to virtual terminal
   putRegion (getTermPos(), getVWin());
 
-  // Restore background outside the dialog
+  // Restore isMonochrome outside the dialog
   recoverBackgroundAfterMove (delta_pos, old_geometry);
 
   FWindow::adjustSize();
@@ -626,7 +626,7 @@ void FDialog::onAccel (FAccelEvent* ev)
   if ( menu_bar )
   {
     menu_bar->resetMenu();
-    menu_bar->redraw();
+    menu_bar->asWidget()->redraw();
   }
 
   const bool has_raised = raiseWindow();
@@ -729,10 +729,11 @@ void FDialog::draw()
     tooltip = nullptr;
   }
 
-  // Fill the background
+  // Fill the isMonochrome
   setColor();
+  const bool is_monochrome = FVTerm::getFOutput()->isMonochrome();
 
-  if ( FVTerm::getFOutput()->isMonochron() )
+  if ( is_monochrome )
     setReverse(true);
 
   clearRegion();
@@ -743,14 +744,14 @@ void FDialog::draw()
   if ( getFlags().shadow.shadow )
     drawDialogShadow();
 
-  if ( FVTerm::getFOutput()->isMonochron() )
+  if ( is_monochrome )
     setReverse(false);
 }
 
 //----------------------------------------------------------------------
 void FDialog::drawDialogShadow()
 {
-  if ( FVTerm::getFOutput()->isMonochron() && ! getFlags().shadow.trans_shadow )
+  if ( FVTerm::getFOutput()->isMonochrome() && ! getFlags().shadow.trans_shadow )
     return;
 
   if ( ! isMinimized() )
@@ -799,6 +800,30 @@ void FDialog::init()
 }
 
 //----------------------------------------------------------------------
+namespace
+{
+
+auto addDialogMenuItem ( FMenuItem*& item
+                       , FMenu* parent
+                       , std::function<void()>  callback ) -> bool
+{
+  try
+  {
+    item = new FMenuItem (parent);
+  }
+  catch (const std::bad_alloc&)
+  {
+    badAllocOutput ("FMenuItem");
+    return false;
+  }
+
+  item->addCallback ("clicked", std::move(callback));
+  return true;
+}
+
+}  // namespace
+
+//----------------------------------------------------------------------
 void FDialog::initDialogMenu()
 {
   // Create the dialog Menu (access via Shift-F10 or Ctrl-^)
@@ -828,100 +853,60 @@ void FDialog::initDialogMenu()
 //----------------------------------------------------------------------
 void FDialog::initMoveSizeMenuItem (FMenu* menu)
 {
-  try
-  {
-    dialog_menu.move_size_item = new FMenuItem (menu);
-  }
-  catch (const std::bad_alloc&)
-  {
-    badAllocOutput ("FMenuItem");
-    return;
-  }
+  auto result = addDialogMenuItem ( dialog_menu.move_size_item
+                                  , menu
+                                  , [this] () { cb_move(); } );
 
-  setMoveSizeItem();
-
-  dialog_menu.move_size_item->addCallback
-  (
-    "clicked",
-    this,
-    &FDialog::cb_move
-  );
+  if ( result )
+    setMoveSizeItem();
 }
 
 //----------------------------------------------------------------------
 void FDialog::initZoomMenuItem (FMenu* menu)
 {
-  try
-  {
-    dialog_menu.zoom_item = new FMenuItem (menu);
-  }
-  catch (const std::bad_alloc&)
-  {
-    badAllocOutput ("FMenuItem");
-    return;
-  }
+  auto result = addDialogMenuItem ( dialog_menu.zoom_item
+                                  , menu
+                                  , [this] () { cb_zoom(); } );
 
-  setZoomItem();
-  dialog_menu.zoom_item->setDisable();
-
-  dialog_menu.zoom_item->addCallback
-  (
-    "clicked",
-    this,
-    &FDialog::cb_zoom
-  );
+  if ( result )
+  {
+    setZoomItem();
+    dialog_menu.zoom_item->setDisable();
+  }
 }
 
 //----------------------------------------------------------------------
 void FDialog::initMinimizeMenuItem (FMenu* menu)
 {
-  try
-  {
-    dialog_menu.minimize_item = new FMenuItem (menu);
-  }
-  catch (const std::bad_alloc&)
-  {
-    badAllocOutput ("FMenuItem");
-    return;
-  }
+  auto result = addDialogMenuItem ( dialog_menu.minimize_item
+                                  , menu
+                                  , [this] () { cb_minimize(); } );
 
-  setMinimizeItem();
-  dialog_menu.minimize_item->setDisable();
-
-  dialog_menu.minimize_item->addCallback
-  (
-    "clicked",
-    this,
-    &FDialog::cb_minimize
-  );
+  if ( result )
+  {
+    setMinimizeItem();
+    dialog_menu.minimize_item->setDisable();
+  }
 }
 
 //----------------------------------------------------------------------
 void FDialog::initCloseMenuItem (FMenu* menu)
 {
-  try
+  auto result = addDialogMenuItem ( dialog_menu.close_item
+                                  , menu
+                                  , [this] () { cb_close(); } );
+  if ( result )
   {
-    dialog_menu.close_item = new FMenuItem ("&Close", menu);
-  }
-  catch (const std::bad_alloc&)
-  {
-    badAllocOutput ("FMenuItem");
-    return;
+    dialog_menu.close_item->setText ("&Close");
+    dialog_menu.close_item->setStatusBarMessage ("Close this window");
   }
 
-  dialog_menu.close_item->setStatusBarMessage ("Close this window");
-
-  dialog_menu.close_item->addCallback
-  (
-    "clicked",
-    this,
-    &FDialog::cb_close
-  );
 }
 
 //----------------------------------------------------------------------
 inline auto
-    FDialog::initMouseStates (const FMouseEvent& ev, bool mouse_over_menu) const -> MouseStates
+    FDialog::initMouseStates ( const FMouseEvent& ev
+                             , bool mouse_over_menu ) const -> MouseStates
 {
   return {
            ev.getX(),
@@ -1028,8 +1013,9 @@ void FDialog::drawBorder()
 void FDialog::drawTitleBar()
 {
   print() << FPoint{1, 1};
+  const bool is_monochrome = FVTerm::getFOutput()->isMonochrome();
 
-  if ( FVTerm::getFOutput()->isMonochron() )
+  if ( is_monochrome )
   {
     if ( isWindowActive() )
       setReverse(false);
@@ -1048,7 +1034,7 @@ void FDialog::drawTitleBar()
   else
     drawTextBar();         // Print the text bar
 
-  if ( FVTerm::getFOutput()->isMonochron() )
+  if ( is_monochrome )
     setReverse(false);
 
 #if DEBUG
@@ -1076,7 +1062,7 @@ void FDialog::drawBarButton()
   {
     print (finalcut::NF_menu_button);
   }
-  else if ( FVTerm::getFOutput()->isMonochron() )
+  else if ( FVTerm::getFOutput()->isMonochrome() )
   {
     print ('[');
 
@@ -1166,7 +1152,7 @@ inline void FDialog::printRestoreSizeButton()
   }
   else
   {
-    if ( FVTerm::getFOutput()->isMonochron() )
+    if ( FVTerm::getFOutput()->isMonochrome() )
     {
       print ('[');
       print (UniChar::BlackDiamondSuit);  // ◆
@@ -1190,7 +1176,7 @@ inline void FDialog::printZoomedButton()
   }
   else
   {
-    if ( FVTerm::getFOutput()->isMonochron() )
+    if ( FVTerm::getFOutput()->isMonochrome() )
     {
       print ('[');
       print (UniChar::BlackUpPointingTriangle);  // ▲
@@ -1214,7 +1200,7 @@ inline void FDialog::printMinimizeButton()
   }
   else
   {
-    if ( FVTerm::getFOutput()->isMonochron() )
+    if ( FVTerm::getFOutput()->isMonochrome() )
     {
       print ('[');
       print (UniChar::BlackDownPointingTriangle);  // ▼
@@ -1238,7 +1224,7 @@ inline void FDialog::printCloseButton()
   }
   else
   {
-    if ( FVTerm::getFOutput()->isMonochron() )
+    if ( FVTerm::getFOutput()->isMonochrome() )
     {
       print ('[');
       print (UniChar::Times);  // ×
@@ -2008,13 +1994,14 @@ void FDialog::cancelMouseResize()
 void FDialog::prepareToMove()
 {
   setMoveSizeWidget(this);
+  const bool is_monochrome = FVTerm::getFOutput()->isMonochrome();
 
-  if ( FVTerm::getFOutput()->isMonochron() )
+  if ( is_monochrome )
     setReverse(true);
 
   drawBorder();
 
-  if ( FVTerm::getFOutput()->isMonochron() )
+  if ( is_monochrome )
     setReverse(false);
 
   size_data.save_geometry = getGeometry();

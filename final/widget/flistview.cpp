@@ -27,9 +27,9 @@
 #include <utility>
 #include <vector>
 
-#include "final/fapplication.h"
-#include "final/fevent.h"
-#include "final/fwidgetcolors.h"
+#include "final/core/fapplication.h"
+#include "final/core/fevent.h"
+#include "final/core/fwidgetcolors.h"
 #include "final/util/emptyfstring.h"
 #include "final/util/fstring.h"
 #include "final/vterm/fcolorpair.h"
@@ -121,7 +121,7 @@ auto sortByName (const FObject* lhs, const FObject* rhs) -> int
   const auto& r_string = r_item->getText(column);
 
   // Compare lhs with rhs
-  return FStringCaseCompare(l_string, r_string);
+  return caseInsensitiveCompare(l_string, r_string);
 }
 
 //----------------------------------------------------------------------
@@ -1538,8 +1538,9 @@ void FListView::draw()
     selection.current_iter = data.itemlist.begin();
 
   useParentWidgetColor();
+  const bool is_monochrome = FVTerm::getFOutput()->isMonochrome();
 
-  if ( FVTerm::getFOutput()->isMonochron() )
+  if ( is_monochrome )
     setReverse(true);
 
   drawBorder();
@@ -1559,7 +1560,7 @@ void FListView::draw()
 
   drawHeadlines();
 
-  if ( FVTerm::getFOutput()->isMonochron() )
+  if ( is_monochrome )
     setReverse(false);
 
   drawScrollBars();
@@ -1680,7 +1681,7 @@ inline void FListView::finalizeListDrawing (volatile int y)
   // Reset color
   setColor();
 
-  if ( FVTerm::getFOutput()->isMonochron() )
+  if ( FVTerm::getFOutput()->isMonochrome() )
     setReverse(true);
 
   const auto client_height = int(getClientHeight());
@@ -1822,9 +1823,11 @@ void FListView::clearList()
   if ( size == 0 )
     return;
 
+  const FString spaces{size, L' '};
+
   for (auto y{2}; y < height; y++)
   {
-    print() << FPoint{2, y} << FString{size, L' '};
+    print() << FPoint{2, y} << spaces;
   }
 
   drawScrollBars();
@@ -1841,13 +1844,14 @@ void FListView::setLineAttributes ( const FListViewItem*
   const auto& wc_list = wc->list;
   const auto& wc_current_element = wc->current_element;
   setColor (wc_list.fg, wc_list.bg);
+  const bool is_monochrome = FVTerm::getFOutput()->isMonochrome();
 
   if ( is_current )
   {
     if ( is_focus && FVTerm::getFOutput()->getMaxColor() < 16 )
       setBold();
 
-    if ( FVTerm::getFOutput()->isMonochron() )
+    if ( is_monochrome )
       unsetBold();
 
     if ( is_focus )
@@ -1857,12 +1861,12 @@ void FListView::setLineAttributes ( const FListViewItem*
     else
       setColor (wc_current_element.fg, wc_current_element.bg);
 
-    if ( FVTerm::getFOutput()->isMonochron() )
+    if ( is_monochrome )
       setReverse(false);
   }
   else
   {
-    if ( FVTerm::getFOutput()->isMonochron() )
+    if ( is_monochrome )
       setReverse(true);
     else if ( is_focus && FVTerm::getFOutput()->getMaxColor() < 16 )
       unsetBold();
@@ -3184,7 +3188,7 @@ inline auto FListView::getHorizontalScrollDistance (const FScrollBar::ScrollType
 //----------------------------------------------------------------------
 void FListView::cb_vbarChange (const FWidget*)
 {
-  const FScrollBar::ScrollType scroll_type = scroll.vbar->getScrollType();
+  const auto scroll_type = scroll.vbar->getScrollType();
   static constexpr int wheel_distance = 4;
   scroll.first_line_position_before = scroll.first_visible_line.getPosition();
   int distance = getVerticalScrollDistance(scroll_type);
@@ -3225,7 +3229,7 @@ void FListView::cb_vbarChange (const FWidget*)
 //----------------------------------------------------------------------
 void FListView::cb_hbarChange (const FWidget*)
 {
-  const FScrollBar::ScrollType scroll_type = scroll.hbar->getScrollType();
+  const auto scroll_type = scroll.hbar->getScrollType();
   static constexpr int wheel_distance = 4;
   const int xoffset_before = scroll.xoffset;
   int distance = getHorizontalScrollDistance(scroll_type);

@@ -22,11 +22,10 @@
 
 #include <utility>
 
-#include "final/fapplication.h"
-#include "final/fevent.h"
+#include "final/core/fapplication.h"
+#include "final/core/fevent.h"
+#include "final/core/fmenu_interface.h"
 #include "final/input/fmouse.h"
-#include "final/menu/fmenubar.h"
-#include "final/menu/fmenu.h"
 #include "final/widget/fcombobox.h"
 #include "final/widget/fstatusbar.h"
 #include "final/widget/fwindow.h"
@@ -208,7 +207,7 @@ void FWindow::setTransparentShadow (bool state)
 //----------------------------------------------------------------------
 void FWindow::setShadow (bool state)
 {
-  if ( FVTerm::getFOutput()->isMonochron() )
+  if ( FVTerm::getFOutput()->isMonochrome() )
     return;
 
   if ( state )
@@ -998,7 +997,7 @@ auto FWindow::isWindowActivatable ( const FWindow* window
       && window != current_active_window
       && ! (window->isWindowHidden() || window->isWindowActive())
       && window != static_cast<FWindow*>(getStatusBar())
-      && window != static_cast<FWindow*>(getMenuBar());
+      && window != (getMenuBar() ? getMenuBar()->asWidget() : nullptr);
 }
 
 //----------------------------------------------------------------------
@@ -1046,34 +1045,32 @@ void closeDropDown (const FWidget* widget, const FPoint& mouse_position)
 {
   // Close the pop down windows
 
-  bool is_dialog_menu{false};
-  auto openmenu = FWidget::getOpenMenu();
+  auto* openmenu = FWidget::getOpenMenu();
 
   if ( ! openmenu )
     return;
 
-  if ( openmenu->isInstanceOf("FMenu")
-    || openmenu->isInstanceOf("FDialogListMenu") )
-  {
-    bool contains_menu_structure;
-    auto menu = static_cast<FMenu*>(openmenu);
-    std::tie(contains_menu_structure, is_dialog_menu) = \
-        closeOpenMenus (menu, mouse_position);
+  bool is_dialog_menu{false};
 
-    if ( contains_menu_structure )
+  if ( auto* menu = FWidget::getOpenMenuInterface() )
+  {
+    const auto result = menu->closePopupMenu(mouse_position);
+
+    if ( result.click_in_menu_structure )
       return;
-  }
 
-  if ( openmenu->isInstanceOf("FDropDownListBox") )
+    is_dialog_menu = result.is_dialog_menu;
+  }
+  else if ( openmenu->isInstanceOf("FDropDownListBox") )
   {
-    auto drop_down = static_cast<FDropDownListBox*>(openmenu);
+    auto* drop_down = static_cast<FDropDownListBox*>(openmenu);
 
     if ( ! closeComboBox(drop_down, mouse_position) )
       return;
   }
 
-  // No widget was been clicked and the menu is no dialog menu
-  if ( ! (FWidget::getClickedWidget() || is_dialog_menu) )
+  // No widget was clicked and the menu is not a dialog menu
+  if ( ! FWidget::getClickedWidget() && ! is_dialog_menu )
     FWindow::switchToPrevWindow(widget);
 
   drawStatusBarMessage();
@@ -1099,14 +1096,14 @@ void unselectMenubarItems (const FWidget* widget, const FPoint& mouse_position)
 
   if ( FWidget::getOpenMenu()
     || ! (menu_bar && menu_bar->hasSelectedItem())
-    || menu_bar->getTermGeometry().contains(mouse_position) )
+    || menu_bar->asWidget()->getTermGeometry().contains(mouse_position) )
     return;
 
   if ( FWidget::getStatusBar() )
     FWidget::getStatusBar()->clearMessage();
 
   menu_bar->resetMenu();
-  menu_bar->redraw();
+  menu_bar->asWidget()->redraw();
 
   // No widget was been clicked
   if ( ! FWidget::getClickedWidget() )

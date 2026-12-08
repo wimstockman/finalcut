@@ -28,11 +28,11 @@
 #include <string>
 #include <thread>
 
+#include "final/core/fapplication.h"
+#include "final/core/fevent.h"
+#include "final/core/fstartoptions.h"
+#include "final/core/fwidgetcolors.h"
 #include "final/dialog/fmessagebox.h"
-#include "final/fapplication.h"
-#include "final/fevent.h"
-#include "final/fstartoptions.h"
-#include "final/fwidgetcolors.h"
 #include "final/input/fmouse.h"
 #include "final/menu/fmenubar.h"
 #include "final/menu/fmenu.h"
@@ -76,6 +76,7 @@ FWidget*        FWidget::clicked_widget          {nullptr};  // is focused by cl
 FWidget*        FApplication::clicked_widget     {nullptr};  // is focused by click
 FWidget*        FApplication::wheel_widget       {nullptr};  // is focused on wheel
 FWidget*        FWidget::open_menu               {nullptr};  // currently open menu
+FMenuInterface* FWidget::open_menu_interface     {nullptr};  // currently open menu interface
 FWidget*        FWidget::move_resize_widget      {nullptr};  // move or resize by keyboard
 FWidget*        FApplication::keyboard_widget    {nullptr};  // has the keyboard focus
 int             FApplication::loop_level         {0};        // event loop level

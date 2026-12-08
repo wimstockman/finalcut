@@ -25,11 +25,11 @@
 #include <memory>
 
 #include "final/dialog/fdialog.h"
-#include "final/fapplication.h"
-#include "final/fevent.h"
-#include "final/fwidgetcolors.h"
-#include "final/fwidget_functions.h"
-#include "final/fwidget.h"
+#include "final/core/fapplication.h"
+#include "final/core/fevent.h"
+#include "final/core/fwidgetcolors.h"
+#include "final/core/fwidget_functions.h"
+#include "final/core/fwidget.h"
 #include "final/vterm/fcolorpair.h"
 #include "final/vterm/fstyle.h"
 #include "final/widget/fstatusbar.h"
@@ -366,7 +366,7 @@ void passResizeCornerEventToDialog (const FWidget* w, const FMouseEvent& ev)
 //----------------------------------------------------------------------
 void drawShadow (FWidget* w)
 {
-  if ( FVTerm::getFOutput()->isMonochron() && ! w->flags.shadow.trans_shadow )
+  if ( FVTerm::getFOutput()->isMonochrome() && ! w->flags.shadow.trans_shadow )
     return;
 
   if ( (FVTerm::getFOutput()->getEncoding() == Encoding::VT100 && ! w->flags.shadow.trans_shadow)
@@ -420,7 +420,7 @@ void drawTransparentShadow (FWidget* w)
   auto last_row = uInt(data.height + data.shadow_height - 1);
   region.changes_in_row = {uInt(0), last_row};
 
-  if ( FVTerm::getFOutput()->isMonochron() )
+  if ( FVTerm::getFOutput()->isMonochrome() )
     w->setReverse(false);
 }
 
