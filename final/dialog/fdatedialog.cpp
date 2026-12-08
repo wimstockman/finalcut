@@ -29,8 +29,8 @@
 #include <string>
 
 #include "final/dialog/fdatedialog.h"
-#include "final/fapplication.h"
-#include "final/fwidget_functions.h"
+#include "final/core/fapplication.h"
+#include "final/core/fwidget_functions.h"
 
 namespace finalcut
 {

@@ -50,7 +50,7 @@
 #include <string>
 #include <vector>
 
-#include "final/fwidget.h"
+#include "final/core/fwidget.h"
 
 namespace finalcut
 {

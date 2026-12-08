@@ -60,7 +60,7 @@
 #include <memory>
 
 #include "final/dialog/fdialog.h"
-#include "final/fwidgetcolors.h"
+#include "final/core/fwidgetcolors.h"
 #include "final/widget/fbutton.h"
 #include "final/widget/fspinbox.h"
 

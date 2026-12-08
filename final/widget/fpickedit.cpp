@@ -25,7 +25,7 @@
 #include "final/dialog/fdialog.h"
 #include "final/widget/fbutton.h"
 #include "final/widget/flabel.h"
-#include "final/fwidget_functions.h"
+#include "final/core/fwidget_functions.h"
 #include "final/widget/flistbox.h"
 #include "final/widget/fpickedit.h"
 
