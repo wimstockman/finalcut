@@ -620,6 +620,8 @@ class FListView : public FWidget
     void updateViewAfterHBarChange (const FScrollBar::ScrollType, const int);
     auto getVerticalScrollDistance (const FScrollBar::ScrollType) const -> int;
     auto getHorizontalScrollDistance (const FScrollBar::ScrollType) const -> int;
+    void executeVerticalScroll (FScrollBar::ScrollType);
+    void executeHorizontalScroll (FScrollBar::ScrollType);
 
     // Callback methods
     void cb_vbarChange (const FWidget*);
