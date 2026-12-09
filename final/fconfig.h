@@ -29,17 +29,17 @@
 #define F_HAVE_FCNTL_H 1
 #endif
 
-/* Define to 1 if you have the `geteuid' function. */
+/* Define to 1 if you have the 'geteuid' function. */
 #ifndef F_HAVE_GETEUID
 #define F_HAVE_GETEUID 1
 #endif
 
-/* Define to 1 if you have the `getttynam' function. */
+/* Define to 1 if you have the 'getttynam' function. */
 #ifndef F_HAVE_GETTTYNAM
 #define F_HAVE_GETTTYNAM 1
 #endif
 
-/* Define to 1 if you have the `getuid' function. */
+/* Define to 1 if you have the 'getuid' function. */
 #ifndef F_HAVE_GETUID
 #define F_HAVE_GETUID 1
 #endif
@@ -73,7 +73,7 @@
 /* Define to 1 if you have the <minix/config.h> header file. */
 /* #undef HAVE_MINIX_CONFIG_H */
 
-/* Define to 1 if you have the `pthread_rwlock_wrlock' function. */
+/* Define to 1 if you have the 'pthread_rwlock_wrlock' function. */
 #ifndef F_HAVE_PTHREAD_RWLOCK_WRLOCK
 #define F_HAVE_PTHREAD_RWLOCK_WRLOCK 1
 #endif
@@ -81,12 +81,12 @@
 /* Define to 1 if you have the <queue> header file. */
 /* #undef HAVE_QUEUE */
 
-/* Define to 1 if you have the `select' function. */
+/* Define to 1 if you have the 'select' function. */
 #ifndef F_HAVE_SELECT
 #define F_HAVE_SELECT 1
 #endif
 
-/* Define to 1 if you have the `sigaction' function. */
+/* Define to 1 if you have the 'sigaction' function. */
 #ifndef F_HAVE_SIGACTION
 #define F_HAVE_SIGACTION 1
 #endif
@@ -106,7 +106,7 @@
 #define F_HAVE_STDLIB_H 1
 #endif
 
-/* Define to 1 if you have the `strdup' function. */
+/* Define to 1 if you have the 'strdup' function. */
 #ifndef F_HAVE_STRDUP
 #define F_HAVE_STRDUP 1
 #endif
@@ -121,7 +121,7 @@
 #define F_HAVE_STRING_H 1
 #endif
 
-/* Define to 1 if you have the `strstr' function. */
+/* Define to 1 if you have the 'strstr' function. */
 #ifndef F_HAVE_STRSTR
 #define F_HAVE_STRSTR 1
 #endif
@@ -161,12 +161,12 @@
 #define F_HAVE_TERM_H 1
 #endif
 
-/* Define to 1 if you have the `timer_create' function. */
+/* Define to 1 if you have the 'timer_create' function. */
 #ifndef F_HAVE_TIMER_CREATE
 #define F_HAVE_TIMER_CREATE 1
 #endif
 
-/* Define to 1 if you have the `timer_settime' function. */
+/* Define to 1 if you have the 'timer_settime' function. */
 #ifndef F_HAVE_TIMER_SETTIME
 #define F_HAVE_TIMER_SETTIME 1
 #endif
@@ -184,7 +184,7 @@
 /* Define to 1 if you have the <vector> header file. */
 /* #undef HAVE_VECTOR */
 
-/* Define to 1 if you have the `vsnprintf' function. */
+/* Define to 1 if you have the 'vsnprintf' function. */
 #ifndef F_HAVE_VSNPRINTF
 #define F_HAVE_VSNPRINTF 1
 #endif
@@ -194,7 +194,7 @@
 #define F_HAVE_WCHAR_H 1
 #endif
 
-/* Define to 1 if you have the `wcwidth' function. */
+/* Define to 1 if you have the 'wcwidth' function. */
 #ifndef F_HAVE_WCWIDTH
 #define F_HAVE_WCWIDTH 1
 #endif
@@ -239,16 +239,20 @@
 #define F_PACKAGE_VERSION "0.9.2"
 #endif
 
-/* Define to 1 if all of the C90 standard headers exist (not just the ones
+/* Define to 1 if all of the C89 standard headers exist (not just the ones
    required in a freestanding environment). This macro is provided for
    backward compatibility; new code need not use it. */
 #ifndef F_STDC_HEADERS
 #define F_STDC_HEADERS 1
 #endif
 
-/* Enable extensions on AIX 3, Interix.  */
+/* Enable extensions on AIX, Interix, z/OS.  */
 #ifndef _ALL_SOURCE
 # define _ALL_SOURCE 1
+#endif
+/* Enable extensions on Cosmopolitan Libc. */
+#ifndef _COSMO_SOURCE
+# define _COSMO_SOURCE 1
 #endif
 /* Enable general extensions on macOS.  */
 #ifndef _DARWIN_C_SOURCE
@@ -307,11 +311,15 @@
 #ifndef __STDC_WANT_IEC_60559_DFP_EXT__
 # define __STDC_WANT_IEC_60559_DFP_EXT__ 1
 #endif
+/* Enable extensions specified by C23 Annex F.  */
+#ifndef __STDC_WANT_IEC_60559_EXT__
+# define __STDC_WANT_IEC_60559_EXT__ 1
+#endif
 /* Enable extensions specified by ISO/IEC TS 18661-4:2015.  */
 #ifndef __STDC_WANT_IEC_60559_FUNCS_EXT__
 # define __STDC_WANT_IEC_60559_FUNCS_EXT__ 1
 #endif
-/* Enable extensions specified by ISO/IEC TS 18661-3:2015.  */
+/* Enable extensions specified by C23 Annex H and ISO/IEC TS 18661-3:2015.  */
 #ifndef __STDC_WANT_IEC_60559_TYPES_EXT__
 # define __STDC_WANT_IEC_60559_TYPES_EXT__ 1
 #endif
