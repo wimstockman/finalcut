@@ -479,9 +479,19 @@ void FPickEdit::cb_pick()
   const std::string value = dialog->value();
   delete dialog;
 
+  // the popup covered the field: repaint the window it was shown on
+  if (auto* parent = getParentWidget())
+    parent->redraw();
+
   if (accepted)
   {
     setText (finalcut::FString{value.c_str()});
+    emitCallback ("changed");
+  }
+  else
+  {
+    // Cancel (or Escape) in the choices clears the field
+    setText (finalcut::FString{});
     emitCallback ("changed");
   }
 }
