@@ -29,9 +29,16 @@ libfinal_la_SOURCES = \
 	core/fstartoptions.cpp \
 	core/ftimer.cpp \
 	core/fwidget.cpp \
+	core/fwidget_draw_border.cpp \
+	core/fwidget_draw_shadow.cpp \
+	core/fwidget_events.cpp \
+	core/fwidget_focus.cpp \
 	core/fwidget_functions.cpp \
+	core/fwidget_layout.cpp \
 	core/fwidgetcolors.cpp \
 	dialog/fdialog.cpp \
+	dialog/fdialog_draw.cpp \
+	dialog/fdialog_menu.cpp \
 	dialog/ffiledialog.cpp \
 	dialog/fmessagebox.cpp \
 	eventloop/backend_monitor.cpp \
@@ -87,6 +94,8 @@ libfinal_la_SOURCES = \
 	vterm/fvterm.cpp \
 	vterm/fvtermattribute.cpp \
 	vterm/fvtermbuffer.cpp \
+	vterm/fvtermcompositor.cpp \
+	vterm/fvtermpainter.cpp \
 	widget/fbusyindicator.cpp \
 	widget/fbutton.cpp \
 	widget/fbuttongroup.cpp \
@@ -94,6 +103,7 @@ libfinal_la_SOURCES = \
 	widget/fcombobox.cpp \
 	widget/flabel.cpp \
 	widget/flineedit.cpp \
+	widget/flineedit_draw.cpp \
 	widget/flistbox.cpp \
 	widget/flistview.cpp \
 	widget/fpickedit.cpp \
@@ -128,15 +138,17 @@ finalcutcoreinclude_HEADERS = \
 	core/fapplication.h \
 	core/fc.h \
 	core/fevent.h \
+	core/fmenu_interface.h \
 	core/fobject.h \
 	core/fstartoptions.h \
 	core/ftimer.h \
 	core/ftypes.h \
+	core/fwidget.h \
+	core/fwidget_draw_border.h \
+	core/fwidget_draw_shadow.h \
 	core/fwidget_flags.h \
 	core/fwidget_functions.h \
-	core/fwidgetcolors.h \
-        core/fmenu_interface.h \
-	core/fwidget.h
+	core/fwidgetcolors.h
 
 finalcutdialoginclude_HEADERS = \
 	dialog/fdatedialog.h \

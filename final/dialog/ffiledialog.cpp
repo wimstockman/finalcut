@@ -24,6 +24,10 @@
   #define _BSD_SOURCE  // for D_TYPE in readdir
 #endif
 
+#include <sys/stat.h>
+
+#include <fcntl.h>
+
 #include <algorithm>
 #include <array>
 #include <utility>
@@ -35,6 +39,7 @@
 #include "final/menu/fmenuitem.h"
 #include "final/menu/fradiomenuitem.h"
 #include "final/util/fsystem.h"
+#include "final/widget/fbutton.h"
 #include "final/widget/fcombobox.h"
 
 #if defined(__GNU__)
@@ -234,6 +239,16 @@ auto getFilename ( const std::string& path
 }  // namespace
 
 //----------------------------------------------------------------------
+void useDefaultOptions (FFileDialog& file_dialog) noexcept
+{
+  const auto default_options = FFileDialog::getDefaultOptions();
+
+  file_dialog.setFileSortBy(default_options.sort_by);
+  file_dialog.setSortOrder(default_options.sort_order);
+  file_dialog.setFileVisibility(default_options.visible);
+}
+
+//----------------------------------------------------------------------
 void setAndSelectFilename ( FFileDialog& file_dialog
                           , const FString& default_name )
 {
@@ -250,9 +265,7 @@ void setAndSelectFilename ( FFileDialog& file_dialog
 auto Chooser ( FWidget* parent
              , const FString& dir_name
              , const FString& filter
-             , FFileDialog::DialogType type
-             , FFileDialog::FileSortBy sort_by = FFileDialog::FileSortBy::Name
-             , SortOrder order = SortOrder::Ascending ) -> FString
+             , FFileDialog::DialogType type ) -> FString
 {
   auto full_path = expandTilde(dir_name).toString();
   FString path = getWorkingDirectory(full_path);
@@ -273,8 +286,6 @@ auto Chooser ( FWidget* parent
                           , std::move(file_filter)
                           , type
                           , parent );
-  file_dialog.setFileSortBy (sort_by);
-  file_dialog.setSortOrder (order);
   setAndSelectFilename (file_dialog, default_name);
 
   if ( file_dialog.exec() != FDialog::ResultCode::Accept )
@@ -316,6 +327,11 @@ auto Chooser ( FWidget* parent
   return chosen_file;
 }
 
+// static class attributes
+FFileDialog::DefaultOptions
+    FFileDialog::default_options{ FFileDialog::FileSortBy::Name
+                                , SortOrder::Ascending
+                                , FFileDialog::Visible::Regular };
 
 //----------------------------------------------------------------------
 // class FFileDialog
@@ -356,6 +372,12 @@ FFileDialog::~FFileDialog()  // destructor
 auto FFileDialog::getSelectedFile() const -> FString
 {
   return {getSelectedFilename()};
+}
+
+//----------------------------------------------------------------------
+auto FFileDialog::getDefaultOptions() noexcept -> DefaultOptions
+{
+  return default_options;
 }
 
 //----------------------------------------------------------------------
@@ -406,12 +428,12 @@ void FFileDialog::setFilter (const FString& filter)
 }
 
 //----------------------------------------------------------------------
-void FFileDialog::setShowHiddenFiles (bool state)
+void FFileDialog::setFileVisibility (Visible state)
 {
-  if ( show_hidden == state )
+  if ( visible == state )
     return;
 
-  show_hidden = state;
+  visible = state;
   setCheckedHidden();
   readDir();
   file_browser.redraw();
@@ -452,6 +474,12 @@ void FFileDialog::setSortOrder (SortOrder new_sort_order)
 }
 
 //----------------------------------------------------------------------
+void FFileDialog::setDefaultOptions (const DefaultOptions& new_default) noexcept
+{
+  default_options = new_default;
+}
+
+//----------------------------------------------------------------------
 void FFileDialog::onKeyPress (FKeyEvent* ev)
 {
   if ( ! isEnabled() )
@@ -474,11 +502,9 @@ void FFileDialog::onKeyPress (FKeyEvent* ev)
 //----------------------------------------------------------------------
 auto FFileDialog::fileOpenChooser ( FWidget* parent
                                   , const FString& dir_name
-                                  , const FString& filter
-                                  , FileSortBy sort_by
-                                  , SortOrder order ) -> FString
+                                  , const FString& filter ) -> FString
 {
-  return Chooser (parent, dir_name, filter, DialogType::Open, sort_by, order);
+  return Chooser (parent, dir_name, filter, DialogType::Open);
 }
 
 //----------------------------------------------------------------------
@@ -537,6 +563,7 @@ void FFileDialog::init()
   initViewMenu();
   setModal();
   readDir();
+  useDefaultOptions(*this);
 }
 
 //----------------------------------------------------------------------
@@ -673,7 +700,6 @@ auto FFileDialog::addCheckItem ( FCheckMenuItem*& item
                                       , status_msg
                                       , view_menu.menu
                                       , std::move(callback) } );
-
 }
 
 //----------------------------------------------------------------------
@@ -683,6 +709,80 @@ auto FFileDialog::addSeparator (FMenuItem*& sep) -> bool
     return false;
 
   sep->setSeparator();
+  return true;
+}
+
+//----------------------------------------------------------------------
+auto FFileDialog::initSortByMenu() -> bool
+{
+  const auto updateSortBy = [this] (FileSortBy sort_by)
+  {
+    setFileSortBy(sort_by);
+    readDir();
+    leaveViewMenu();
+  };
+
+  // Sort by
+  if ( ! addRadioItem ( view_menu.sort_by_name_item
+                      , "&Name"
+                      , "Sort items by name"
+                      , [updateSortBy] () { updateSortBy(FileSortBy::Name); } ) )
+    return false;
+
+  if ( ! addRadioItem ( view_menu.sort_by_date_item
+                      , "&Date modified"
+                      , "Sort items by modification time"
+                      , [updateSortBy] () { updateSortBy(FileSortBy::Date); } ) )
+    return false;
+
+  if ( ! addRadioItem ( view_menu.sort_by_size_item
+                      , "&Size"
+                      , "Sort items by size"
+                      , [updateSortBy] () { updateSortBy(FileSortBy::Size); } ) )
+    return false;
+
+  setCheckedFileSortBy();
+  return addSeparator(view_menu.line1);
+}
+
+//----------------------------------------------------------------------
+auto FFileDialog::initSortOrderMenu() -> bool
+{
+  const auto updateSortOrder = [this] (SortOrder order)
+  {
+    setSortOrder(order);
+    readDir();
+    leaveViewMenu();
+  };
+
+  // Sort order
+  if ( ! addRadioItem ( view_menu.sort_order_asc_item
+                      , "&Ascending"
+                      , "Sort items in ascending order"
+                      , [updateSortOrder] () { updateSortOrder(SortOrder::Ascending); } ) )
+    return false;
+
+  if ( ! addRadioItem ( view_menu.sort_order_desc_item
+                      , "&Descending"
+                      , "Sort items in descending order"
+                      , [updateSortOrder] () { updateSortOrder(SortOrder::Descending); } ) )
+    return false;
+
+  setCheckedSortOrder();
+  return addSeparator(view_menu.line2);
+}
+
+//----------------------------------------------------------------------
+auto FFileDialog::initShowHiddenrMenu() -> bool
+{
+  // Show hidden items
+  if ( ! addCheckItem ( view_menu.show_hidden_item
+                      , "&Hidden items"
+                      , "Show hidden items"
+                      , [this] () { cb_processShowHidden(); } ) )
+    return false;
+
+  setCheckedHidden();
   return true;
 }
 
@@ -704,77 +804,17 @@ void FFileDialog::initViewMenu()
   view_menu.menuitem->ignorePadding();
   view_menu.menuitem->unsetFocusable();
 
-  auto updateSortBy = [this] (FileSortBy sort_by)
-  {
-    setFileSortBy(sort_by);
-    readDir();
-    leaveViewMenu();
-  };
-
-  auto updateSortOrder = [this] (SortOrder order)
-  {
-    setSortOrder(order);
-    readDir();
-    leaveViewMenu();
-  };
-
-  // Sort by
-  if ( ! addRadioItem ( view_menu.sort_by_name_item
-                      , "&Name"
-                      , "Sort items by name"
-                      , [updateSortBy] () { updateSortBy(FileSortBy::Name); } ) )
+  if ( ! initSortByMenu()
+    || ! initSortOrderMenu()
+    || ! initShowHiddenrMenu() )
     return;
-
-  if ( ! addRadioItem ( view_menu.sort_by_date_item
-                      , "&Date modified"
-                      , "Sort items by modification time"
-                      , [updateSortBy] () { updateSortBy(FileSortBy::Date); } ) )
-    return;
-
-  if ( ! addRadioItem ( view_menu.sort_by_size_item
-                      , "&Size"
-                      , "Sort items by size"
-                      , [updateSortBy] () { updateSortBy(FileSortBy::Size); } ) )
-    return;
-
-  setCheckedFileSortBy();
-
-  if ( ! addSeparator(view_menu.line1) )
-    return;
-
-  // Sort order
-  if ( ! addRadioItem ( view_menu.sort_order_asc_item
-                      , "&Ascending"
-                      , "Sort items in ascending order"
-                      , [updateSortOrder] () { updateSortOrder(SortOrder::Ascending); } ) )
-    return;
-
-  if ( ! addRadioItem ( view_menu.sort_order_desc_item
-                      , "&Descending"
-                      , "Sort items in descending order"
-                      , [updateSortOrder] () { updateSortOrder(SortOrder::Descending); } ) )
-    return;
-
-  setCheckedSortOrder();
-
-  if ( ! addSeparator(view_menu.line2) )
-    return;
-
-  // Show hidden items
-  if ( ! addCheckItem ( view_menu.show_hidden_item
-                      , "&Hidden items"
-                      , "Show hidden items"
-                      , [this] () { cb_processShowHidden(); } ) )
-    return;
-
-  setCheckedHidden();
 }
 
 //----------------------------------------------------------------------
 inline auto FFileDialog::patternMatch ( const char* fname
                                       , const ReadSettings& settings ) const -> bool
 {
-  const auto is_hidden = show_hidden
+  const auto is_hidden = visible == Visible::Hidden
                       && fname[0] == '.'
                       && fname[1] != '\0';
   const char* active_pattern = is_hidden
@@ -980,7 +1020,7 @@ auto FFileDialog::shouldSkipEntry ( const struct dirent* entry
   if ( isCurrentDirectory(entry) )
     return true;  // Skip name = "."
 
-  if ( ! show_hidden && isHiddenEntry(entry) )
+  if ( visible == Visible::Regular && isHiddenEntry(entry) )
     return true;  // Skip hidden entries
 
   if ( settings.is_root && isParentDirectory(entry))
@@ -1236,10 +1276,8 @@ auto FFileDialog::changeDir (const FString& dir_name) -> int
 //----------------------------------------------------------------------
 void FFileDialog::updateFileBrowser()
 {
-  // sort the entries and fill the list with them again (clearing the list
-  // alone left it empty when the sort was changed before the dialog showed)
   sortDir();
-  dirEntriesToList();
+  file_browser.clear();
   file_browser.redraw();
 }
 
@@ -1308,7 +1346,7 @@ void FFileDialog::setCheckedSortOrder()
 //----------------------------------------------------------------------
 void FFileDialog::setCheckedHidden()
 {
-  view_menu.show_hidden_item->setChecked (show_hidden);
+  view_menu.show_hidden_item->setChecked (visible == Visible::Hidden);
 }
 
 //----------------------------------------------------------------------
@@ -1561,7 +1599,10 @@ void FFileDialog::cb_processOpen()
 //----------------------------------------------------------------------
 void FFileDialog::cb_processShowHidden()
 {
-  setShowHiddenFiles(! show_hidden);
+  const auto new_visibility = visible == Visible::Regular
+                            ? Visible::Hidden
+                            : Visible::Regular;
+  setFileVisibility(new_visibility);
   leaveViewMenu();
 }
 

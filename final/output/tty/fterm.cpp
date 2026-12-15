@@ -178,6 +178,45 @@ auto FTerm::getTermFileName() -> std::string
 }
 
 //----------------------------------------------------------------------
+auto FTerm::getTabstop() -> int
+{
+  return FTermcap::tabstop;
+}
+
+//----------------------------------------------------------------------
+auto FTerm::getMaxColor() -> int
+{
+  return FTermcap::max_color;
+}
+
+//----------------------------------------------------------------------
+auto FTerm::isRaw() -> bool
+{
+  return FTermios::isRaw();
+}
+
+//----------------------------------------------------------------------
+auto FTerm::hasUTF8() -> bool
+{
+  static const auto& fterm_data = FTermData::getInstance();
+  return fterm_data.hasUTF8Console();
+}
+
+//----------------------------------------------------------------------
+auto FTerm::isMonochrome() -> bool
+{
+  static const auto& fterm_data = FTermData::getInstance();
+  return fterm_data.isMonochrome();
+}
+
+//----------------------------------------------------------------------
+auto FTerm::isNewFont() -> bool
+{
+  static const auto& fterm_data = FTermData::getInstance();
+  return fterm_data.isNewFont();
+}
+
+//----------------------------------------------------------------------
 auto FTerm::isInitialized() -> bool
 {
   return internal::var::term_initialized;
@@ -243,6 +282,12 @@ auto FTerm::canChangeColorPalette() -> bool
 }
 
 //----------------------------------------------------------------------
+void FTerm::setFSystem (std::unique_ptr<FSystem>& fsystem)
+{
+  FSystem::getInstance().swap(fsystem);
+}
+
+//----------------------------------------------------------------------
 void FTerm::setTermType (const std::string& term_name)
 {
   static auto& fterm_data = FTermData::getInstance();
@@ -256,6 +301,12 @@ void FTerm::setInsertCursor (bool state)
     setInsertCursorStyle();
   else
     setOverwriteCursorStyle();
+}
+
+//----------------------------------------------------------------------
+void FTerm::unsetInsertCursor()
+{
+  setInsertCursor(false);
 }
 
 //----------------------------------------------------------------------
@@ -295,6 +346,12 @@ void FTerm::setUTF8 (bool state)  // UTF-8 (Unicode)
 #if defined(__linux__)
   FTermLinux::getInstance().setUTF8(state);
 #endif
+}
+
+//----------------------------------------------------------------------
+void FTerm::unsetUTF8()
+{
+  setUTF8(false);
 }
 
 //----------------------------------------------------------------------
@@ -893,6 +950,12 @@ void FTerm::stringPrint (const char* str, uInt32 len)
   }
 }
 
+//----------------------------------------------------------------------
+void FTerm::initTerminal()
+{
+  init();
+}
+
 
 // protected methods of FTerm
 //----------------------------------------------------------------------
@@ -1127,8 +1190,8 @@ namespace
 
 constexpr auto isCygwinAsciiFallbackChar (UniChar ch) noexcept -> bool
 {
-  constexpr std::array<UniChar, 9> fallback_chars
-  {{
+  constexpr UniChar fallback_chars[]
+  {
     UniChar::InverseBullet,          // ◘
     UniChar::InverseWhiteCircle,     // ◙
     UniChar::UpDownArrow,            // ↕
@@ -1138,11 +1201,11 @@ constexpr auto isCygwinAsciiFallbackChar (UniChar ch) noexcept -> bool
     UniChar::RightwardsArrow,        // →
     UniChar::Section,                // §
     UniChar::SquareRoot              // √
-  }};
+  };
 
-  for (std::size_t i = 0; i < fallback_chars.size(); ++i)
+  for (const auto fallback_char : fallback_chars)
   {
-    if ( fallback_chars[i] == ch )
+    if ( fallback_char == ch )
       return true;
   }
 

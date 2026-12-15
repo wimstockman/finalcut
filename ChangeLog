@@ -1,3 +1,22 @@
+2026-12-15  Markus Gans  <guru.mail@muenster.de>
+	* The FFileDialog now has the ability to set default options
+
+2026-12-13  Markus Gans  <guru.mail@muenster.de>
+	* Code extraction from flineedit.cpp
+	* Split fwidget_draw.cpp into two files: widget_draw_border.h 
+	  and fwidget_draw_shadow.h
+
+2026-12-12  Markus Gans  <guru.mail@muenster.de>
+	* Code extraction from fdialog.cpp
+	* Move some code from fwidget_functions.cpp to fwidget_draw.cpp
+
+2026-12-11  Markus Gans  <guru.mail@muenster.de>
+	* Removing FTerm calls from ftermoutput.h
+	* Code extraction from fwidget.cpp
+
+2026-12-09  Markus Gans  <guru.mail@muenster.de>
+	* Code extraction from fvterm.cpp
+
 2026-12-08  Markus Gans  <guru.mail@muenster.de>
 	* Decouple from FMenu and FWindow
 

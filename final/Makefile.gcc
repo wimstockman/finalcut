@@ -17,6 +17,8 @@ INCLUDE_HEADERS = \
 	core/ftimer.h \
 	core/ftypes.h \
 	core/fwidget.h \
+	core/fwidget_draw_border.h \
+	core/fwidget_draw_shadow.h \
 	core/fwidget_flags.h \
 	core/fwidget_functions.h \
 	core/fwidgetcolors.h \
@@ -116,9 +118,16 @@ OBJS = \
 	core/fstartoptions.o \
 	core/ftimer.o \
 	core/fwidget.o \
+	core/fwidget_draw_border.o \
+	core/fwidget_draw_shadow.o \
+	core/fwidget_events.o \
+	core/fwidget_focus.o \
 	core/fwidget_functions.o \
+	core/fwidget_layout.o \
 	core/fwidgetcolors.o \
 	dialog/fdialog.o \
+	dialog/fdialog_draw.o \
+	dialog/fdialog_menu.o \
 	dialog/ffiledialog.o \
 	dialog/fmessagebox.o \
 	eventloop/backend_monitor.o \
@@ -174,6 +183,8 @@ OBJS = \
 	vterm/fvterm.o \
 	vterm/fvtermattribute.o \
 	vterm/fvtermbuffer.o \
+	vterm/fvtermcompositor.o \
+	vterm/fvtermpainter.o \
 	widget/fbusyindicator.o \
 	widget/fbutton.o \
 	widget/fbuttongroup.o \
@@ -181,6 +192,7 @@ OBJS = \
 	widget/fcombobox.o \
 	widget/flabel.o \
 	widget/flineedit.o \
+	widget/flineedit_draw.o \
 	widget/flistbox.o \
 	widget/flistview.o \
 	widget/fmenubutton.o \
