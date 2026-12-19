@@ -29,6 +29,7 @@ libfinal_la_SOURCES = \
 	core/fstartoptions.cpp \
 	core/ftimer.cpp \
 	core/fwidget.cpp \
+	core/fwidget_draw.cpp \
 	core/fwidget_draw_border.cpp \
 	core/fwidget_draw_shadow.cpp \
 	core/fwidget_events.cpp \
@@ -92,6 +93,7 @@ libfinal_la_SOURCES = \
 	util/fsystem.cpp \
 	util/fsystemimpl.cpp \
 	vterm/fvterm.cpp \
+	vterm/fvterm_region.cpp \
 	vterm/fvtermattribute.cpp \
 	vterm/fvtermbuffer.cpp \
 	vterm/fvtermcompositor.cpp \
@@ -104,8 +106,15 @@ libfinal_la_SOURCES = \
 	widget/flabel.cpp \
 	widget/flineedit.cpp \
 	widget/flineedit_draw.cpp \
+	widget/flineedit_input.cpp \
 	widget/flistbox.cpp \
+	widget/flistbox_draw.cpp \
+	widget/flistbox_input.cpp \
+	widget/flistbox_scroll.cpp \
 	widget/flistview.cpp \
+	widget/flistview_draw.cpp \
+	widget/flistview_item.cpp \
+	widget/flistview_scroll.cpp \
 	widget/fpickedit.cpp \
 	widget/fmenubutton.cpp \
 	widget/fprogressbar.cpp \
@@ -118,7 +127,8 @@ libfinal_la_SOURCES = \
 	widget/ftextview.cpp \
 	widget/ftogglebutton.cpp \
 	widget/ftooltip.cpp \
-	widget/fwindow.cpp
+	widget/fwindow.cpp \
+	widget/fwindow_manager.cpp
 
 libfinal_la_LDFLAGS = -no-undefined -version-info @SO_VERSION@
 
@@ -237,6 +247,7 @@ finalcutwidgetinclude_HEADERS = \
 	widget/flabel.h \
 	widget/flineedit.h \
 	widget/flistbox.h \
+	widget/flistboxitem.h \
 	widget/flistview.h \
 	widget/fpickedit.h \
 	widget/fmenubutton.h \

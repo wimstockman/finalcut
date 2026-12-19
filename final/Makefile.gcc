@@ -85,6 +85,7 @@ INCLUDE_HEADERS = \
 	widget/flabel.h \
 	widget/flineedit.h \
 	widget/flistbox.h \
+	widget/flistboxitem.h \
 	widget/flistview.h \
 	widget/fmenubutton.h \
 	widget/fprogressbar.h \
@@ -118,6 +119,7 @@ OBJS = \
 	core/fstartoptions.o \
 	core/ftimer.o \
 	core/fwidget.o \
+	core/fwidget_draw.o \
 	core/fwidget_draw_border.o \
 	core/fwidget_draw_shadow.o \
 	core/fwidget_events.o \
@@ -181,6 +183,7 @@ OBJS = \
 	util/fsystem.o \
 	util/fsystemimpl.o \
 	vterm/fvterm.o \
+	vterm/fvterm_region.o \
 	vterm/fvtermattribute.o \
 	vterm/fvtermbuffer.o \
 	vterm/fvtermcompositor.o \
@@ -193,8 +196,15 @@ OBJS = \
 	widget/flabel.o \
 	widget/flineedit.o \
 	widget/flineedit_draw.o \
+	widget/flineedit_input.o \
 	widget/flistbox.o \
+	widget/flistbox_draw.o \
+	widget/flistbox_input.o \
+	widget/flistbox_scroll.o \
 	widget/flistview.o \
+	widget/flistview_draw.o \
+	widget/flistview_item.o \
+	widget/flistview_scroll.o \
 	widget/fmenubutton.o \
 	widget/fprogressbar.o \
 	widget/fradiobutton.o \
@@ -206,7 +216,8 @@ OBJS = \
 	widget/ftextview.o \
 	widget/ftogglebutton.o \
 	widget/ftooltip.o \
-	widget/fwindow.o
+	widget/fwindow.o \
+	widget/fwindow_manager.o
 
 TERMCAP := $(shell test -n "$$(ldd {/usr,}/lib64/libncursesw.so.5 2>/dev/null | grep libtinfo)" && echo "-ltinfo" || echo "-lncurses")
 

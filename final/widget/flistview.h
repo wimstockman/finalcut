@@ -209,6 +209,24 @@ inline auto FListViewItem::isExpandable() const -> bool
 inline auto FListViewItem::isCheckable() const -> bool
 { return checkable; }
 
+//----------------------------------------------------------------------
+template <typename Compare>
+inline void FListViewItem::sort (Compare cmp)
+{
+  if ( ! isExpandable() )
+    return;
+
+  // Sort the top level
+  auto& children = getChildren();
+
+  if ( ! children.empty() )
+    std::sort(children.begin(), children.end(), cmp);
+
+  // Sort the sublevels
+  for (auto&& item : children)
+    static_cast<FListViewItem*>(item)->sort(cmp);
+}
+
 
 //----------------------------------------------------------------------
 // class FListViewIterator
@@ -449,10 +467,6 @@ class FListView : public FWidget
     void adjustScrollBars (const std::size_t) const;
     void adjustSize() override;
 
-    // Sets the colors and attributes of a line before it is printed. A
-    // subclass can override it, e.g. to give every second line its own color.
-    virtual void setLineAttributes (const FListViewItem*, bool, bool) const;
-
   private:
     struct Header;  // forward declaration
 
@@ -543,6 +557,7 @@ class FListView : public FWidget
     auto createColumnsString (const FListViewItem*) -> FString;
     void printColumnsString (FString&);
     void clearList();
+    void setLineAttributes (bool, bool) const;
     auto getCheckBox (const FListViewItem* item) const -> FString;
     auto getLinePrefix (const FListViewItem*, std::size_t) const -> FString;
     void drawSortIndicator (std::size_t&, std::size_t);
