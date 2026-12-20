@@ -21,6 +21,7 @@ INCLUDE_HEADERS = \
 	core/fwidget_draw_shadow.h \
 	core/fwidget_flags.h \
 	core/fwidget_functions.h \
+	core/fwidget_types.h \
 	core/fwidgetcolors.h \
 	dialog/fdialog.h \
 	dialog/ffiledialog.h \
@@ -129,6 +130,7 @@ OBJS = \
 	core/fwidgetcolors.o \
 	dialog/fdialog.o \
 	dialog/fdialog_draw.o \
+	dialog/fdialog_input.o \
 	dialog/fdialog_menu.o \
 	dialog/ffiledialog.o \
 	dialog/fmessagebox.o \
